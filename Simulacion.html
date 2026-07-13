@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- saved from url=(0033)file:///C:/Users/karen/index.html -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-10">
+    <title>Simulación de Enfermedad en Concierto</title>
+    <style>
+        body { margin: 0; overflow: hidden; }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            font-family: Arial;
+        }
+    </style>
+</head>
+<body>
+
+<div id="info">
+    Infectados: <span id="infectados">21</span>
+</div>
+
+<script type="module">
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js';
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth/window.innerHeight,
+    0.1,
+    1000
+);
+
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+camera.position.set(0,25,25);
+camera.lookAt(0,0,0);
+
+// Piso
+
+const piso = new THREE.Mesh(
+    new THREE.PlaneGeometry(40,40),
+    new THREE.MeshBasicMaterial({
+        color: 0x444444,
+        side: THREE.DoubleSide
+    })
+);
+
+piso.rotation.x = Math.PI/2;
+scene.add(piso);
+
+// Personas
+
+const personas = [];
+
+for(let i=0;i<100;i++){
+
+    const material = new THREE.MeshBasicMaterial({
+        color: 0x00ff00
+    });
+
+    const esfera = new THREE.Mesh(
+        new THREE.SphereGeometry(0.4,16,16),
+        material
+    );
+
+    esfera.position.set(
+        (Math.random()-0.5)*30,
+        0.4,
+        (Math.random()-0.5)*30
+    );
+
+    scene.add(esfera);
+
+    personas.push({
+        mesh: esfera,
+        estado: "sano"
+    });
+}
+
+// Paciente cero
+
+personas[0].estado = "infectado";
+personas[0].mesh.material.color.set(0xff0000);
+
+function distancia(a,b){
+
+    const dx = a.mesh.position.x - b.mesh.position.x;
+    const dz = a.mesh.position.z - b.mesh.position.z;
+
+    return Math.sqrt(dx*dx + dz*dz);
+}
+
+function animar(){
+
+    requestAnimationFrame(animar);
+
+    personas.forEach(p=>{
+
+        p.mesh.position.x += (Math.random()-0.5)*0.05;
+        p.mesh.position.z += (Math.random()-0.5)*0.05;
+
+        p.mesh.position.x =
+            Math.max(-18, Math.min(18,p.mesh.position.x));
+
+        p.mesh.position.z =
+            Math.max(-18, Math.min(18,p.mesh.position.z));
+    });
+
+    for(let i=0;i<personas.length;i++){
+
+        if(personas[i].estado !== "infectado")
+            continue;
+
+        for(let j=0;j<personas.length;j++){
+
+            if(personas[j].estado !== "sano")
+                continue;
+
+            if(distancia(personas[i], personas[j]) < 1.5){
+
+                if(Math.random() < 0.002){
+
+                    personas[j].estado = "infectado";
+                    personas[j].mesh.material.color.set(0xff0000);
+                }
+            }
+        }
+    }
+
+    let infectados = personas.filter(
+        p => p.estado === "infectado"
+    ).length;
+
+    document.getElementById("infectados").textContent =
+        infectados;
+
+    renderer.render(scene,camera);
+}
+
+animar();
+
+</script>
+
+
+<canvas data-engine="three.js r179" width="1488" height="731" style="display: block; width: 1488px; height: 731px;"></canvas></body></html>
